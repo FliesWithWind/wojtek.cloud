@@ -1,0 +1,53 @@
+/* Self-hosted OFL faces, cut to this site's glyphs and axis ranges by scripts/subset-fonts.py.
+   The unicode-range values match LATIN / LATIN_EXT there: a page loads the -ext file only when it shows
+   a Polish letter (ą ł ś ż …). Not preloaded: see Base.astro. */
+@font-face {
+  font-family: 'TikTok Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 650;
+  font-stretch: 100% 150%;
+  src: url('../assets/fonts/tiktok-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'TikTok Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 650;
+  font-stretch: 100% 150%;
+  src: url('../assets/fonts/tiktok-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-017F;
+}
+@font-face {
+  font-family: 'Newsreader Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 650;
+  src: url('../assets/fonts/newsreader-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 650;
+  src: url('../assets/fonts/newsreader-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-017F;
+}
+@font-face {
+  font-family: 'Newsreader Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 300 650;
+  src: url('../assets/fonts/newsreader-latin-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 300 650;
+  src: url('../assets/fonts/newsreader-latin-ext-italic.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-017F;
+}

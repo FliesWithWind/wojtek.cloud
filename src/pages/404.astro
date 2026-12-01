@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import { getPosts } from '../lib/content';
+
+const posts = await getPosts();
+---
+<Base title="Page not found" noindex>
+  <section class="wrap list-page" aria-labelledby="nf-title">
+    <h1 id="nf-title" class="list-title">Off the chart</h1>
+    <p class="list-lede">This page does not exist any more. Here is everything that does: the <a href="/">home page</a>, the <a href="/cv/">CV</a>, and the writing below.</p>
+    <PostList posts={posts} />
+  </section>
+</Base>

@@ -1,0 +1,18 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { fmtDate } from '../lib/content';
+
+interface Props { posts: CollectionEntry<'posts'>[] }
+const { posts } = Astro.props;
+---
+<ul class="index post-list">
+  {posts.map((p) => (
+    <li>
+      <a href={`/${p.id}/`}>
+        <h2 class="post-list-title">{p.data.title}</h2>
+        <p class="post-list-excerpt">{p.data.excerpt}</p>
+        <time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time>
+      </a>
+    </li>
+  ))}
+</ul>

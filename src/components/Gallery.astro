@@ -1,0 +1,70 @@
+---
+// "From the deck": a sideways strip of photographs at one height, scroll-snapped.
+// Moves by touch, trackpad, the scrollbar, the previous/next buttons, or the arrow keys (plus Home/End)
+// once the strip has focus. Without script it is a plain scrollable strip and the buttons stay hidden.
+import PhotoFigure from './PhotoFigure.astro';
+import type { SitePhoto } from '../lib/photos';
+
+interface Props { photos: SitePhoto[] }
+const { photos } = Astro.props;
+---
+<section class="h-gallery" aria-labelledby="h-gallery-title" data-gallery>
+  <div class="wrap h-head">
+    <h2 id="h-gallery-title" class="h-title">From the deck</h2>
+    <div class="h-gallery-controls" data-gallery-controls hidden>
+      <button type="button" class="h-arrow" data-gallery-prev aria-controls="h-gallery-strip" aria-label="Previous photograph">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <button type="button" class="h-arrow" data-gallery-next aria-controls="h-gallery-strip" aria-label="Next photograph">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </div>
+  </div>
+  <ul id="h-gallery-strip" class="h-gallery-strip" tabindex="0" aria-label="Photographs from the deck, scrollable; arrow keys move one photograph" data-gallery-strip>
+    {photos.map((p) => (
+      <li><PhotoFigure photo={p} widths={[400, 700, 1000]} sizes="(min-width: 56rem) 34vw, 78vw" /></li>
+    ))}
+  </ul>
+</section>
+<script is:inline>
+  (() => {
+    const root = document.querySelector('[data-gallery]');
+    if (!root) return;
+    const strip = root.querySelector('[data-gallery-strip]');
+    const prev = root.querySelector('[data-gallery-prev]');
+    const next = root.querySelector('[data-gallery-next]');
+    const items = [...strip.children];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    // Snap stop of a photograph: its offset from the first one (the strip's padding equals its scroll padding,
+    // so the first photograph rests at scrollLeft 0). The strip is the items' offsetParent.
+    const pos = (el) => el.offsetLeft - items[0].offsetLeft;
+    const max = () => strip.scrollWidth - strip.clientWidth;
+    // The photograph at the start edge: the last one whose start is at or before the scroll position.
+    const current = () => {
+      let i = 0;
+      items.forEach((el, n) => { if (pos(el) <= strip.scrollLeft + 2) i = n; });
+      return i;
+    };
+    const go = (i) => {
+      const n = Math.max(0, Math.min(items.length - 1, i));
+      strip.scrollTo({ left: Math.min(max(), pos(items[n])), behavior: reduce.matches ? 'auto' : 'smooth' });
+      sync(); // an instant scroll is already done; a smooth one updates on its scroll events
+    };
+    const sync = () => {
+      prev.disabled = strip.scrollLeft <= 2;
+      next.disabled = strip.scrollLeft >= max() - 2;
+    };
+    prev.addEventListener('click', () => go(current() - 1));
+    next.addEventListener('click', () => go(current() + 1));
+    strip.addEventListener('keydown', (e) => {
+      const to = { ArrowRight: current() + 1, ArrowLeft: current() - 1, Home: 0, End: items.length - 1 }[e.key];
+      if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      go(to);
+    });
+    strip.addEventListener('scroll', sync, { passive: true });
+    const fit = () => { root.querySelector('[data-gallery-controls]').hidden = max() <= 2; sync(); };
+    new ResizeObserver(fit).observe(strip);
+    fit();
+  })();
+</script>

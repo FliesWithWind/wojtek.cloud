@@ -1,0 +1,27 @@
+{
+  "name": "wojtek-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/cv-pdf.mjs",
+    "preview": "astro preview --host 127.0.0.1",
+    "test": "node --test \"tests/*.test.*\"",
+    "mockups": "node scripts/mockups.mjs"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "8.1.5",
+    "@astrojs/rss": "4.0.19",
+    "@astrojs/sitemap": "3.7.4",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/newsreader": "5.3.0",
+    "@fontsource-variable/tiktok-sans": "5.3.0",
+    "astro": "7.4.11"
+  },
+  "devDependencies": {
+    "playwright": "1.65.0"
+  }
+}

@@ -1,0 +1,127 @@
+---
+// Self-hosted, OFL-licensed variable fonts: TikTok Sans (display + UI) and Newsreader (reading), cut to this
+// site's glyphs by scripts/subset-fonts.py (src/styles/fonts.css); JetBrains Mono (code only) as packaged.
+import '../styles/fonts.css';
+import '@fontsource-variable/jetbrains-mono/wght';
+import '../styles/base.css';
+import '../styles/theme.css';
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { SITE } from '../config';
+import ogDefault from '../assets/og-default.jpg';
+// Fonts are not preloaded: on a slow phone link a preload makes them race the hero photograph (the LCP image).
+// The subsets are small (src/styles/fonts.css) and arrive right after the CSS; font-display: swap keeps text visible.
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: ImageMetadata;
+  imageAlt?: string;
+  type?: 'website' | 'article' | 'profile';
+  published?: Date;
+  modified?: Date;
+  tags?: string[];
+  noindex?: boolean;
+  bar?: boolean;
+}
+const { title, description = SITE.description, image, imageAlt, type = 'website', published, modified, tags = [], noindex = false, bar = true } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.title}` : `${SITE.author} · ${SITE.title}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+// Default social card: Dar Młodzieży, pre-cropped to 1200x630 (src/assets/og-default.jpg).
+const og = image ? await getImage({ src: image, width: 1200, format: 'jpg' }) : await getImage({ src: ogDefault, width: 1200, height: 630, format: 'jpg' });
+const ogUrl = new URL(og.src, Astro.site);
+const ogAlt = image ? imageAlt : 'Dar Młodzieży under full sail behind a smaller ketch';
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/#writing', label: 'Writing' },
+  { href: '/about/', label: 'About' },
+  { href: '/cv/', label: 'CV' },
+];
+---
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <slot name="head" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title ?? SITE.author} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={ogUrl} />
+    {!image && <meta property="og:image:width" content="1200" />}
+    {!image && <meta property="og:image:height" content="630" />}
+    {ogAlt && <meta property="og:image:alt" content={ogAlt} />}
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
+    {modified && <meta property="article:modified_time" content={modified.toISOString()} />}
+    {tags.map((t) => <meta property="article:tag" content={t} />)}
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      try { const t = localStorage.getItem('mode'); if (t) document.documentElement.dataset.mode = t; } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {bar && (
+      <header class="bar">
+        <div class="wrap bar-inner">
+          <a class="wordmark" href="/">{SITE.author}</a>
+          <nav aria-label="Main">
+            <ul class="nav">
+              {nav.map((n) => <li><a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a></li>)}
+            </ul>
+          </nav>
+          <button type="button" class="mode" data-mode-toggle aria-label="Dark mode" aria-pressed="false">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.5 3.2a8.8 8.8 0 1 0 6.3 11.6 7.2 7.2 0 0 1-6.3-11.6Z" /></svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" /><path stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" /></svg>
+          </button>
+        </div>
+      </header>
+    )}
+    <main id="main">
+      <slot />
+    </main>
+    <slot name="footer">
+      <footer class="site-foot">
+        <div class="wrap foot-inner">
+          <p class="foot-name"><a href="/"><span>Wojciech</span> <span>Żydecki</span></a></p>
+          <p class="foot-line">Writing on cloud, AWS and the sea.</p>
+          <nav class="foot-nav" aria-label="Footer">
+            <ul>
+              {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+            </ul>
+            <ul>
+              <li><a href={SITE.github} rel="me">GitHub</a></li>
+              <li><a href={SITE.linkedin} rel="me">LinkedIn</a></li>
+              <li><a href="/rss.xml">RSS</a></li>
+            </ul>
+          </nav>
+          <p class="foot-small">© {new Date().getFullYear()} {SITE.author}</p>
+        </div>
+      </footer>
+    </slot>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const dark = () => (root.dataset.mode ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+        for (const btn of document.querySelectorAll('[data-mode-toggle]')) {
+          const sync = () => btn.setAttribute('aria-pressed', String(dark()));
+          sync();
+          btn.addEventListener('click', () => {
+            root.dataset.mode = dark() ? 'light' : 'dark';
+            try { localStorage.setItem('mode', root.dataset.mode); } catch {}
+            sync();
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

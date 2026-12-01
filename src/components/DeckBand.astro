@@ -1,0 +1,92 @@
+---
+// The heeling-deck loop: a band between the writing section and the 9,850 nautical miles section. The recording is
+// portrait (540x720, 3:4), so it is shown as a 3:4 frame in a two-column split with its text (video right, the mirror of the HurricaneOS section above it; on a phone the title comes first, then the clip, then the copy), never stretched or cropped to a wide strip. The video loads lazily once the band is scrolled near the viewport (IntersectionObserver).
+// Without script, reduced motion, Save-Data or off-screen: only the still shows.
+import { Picture } from 'astro:assets';
+import { photoFor, photoDetails } from '../lib/photos';
+
+const band = photoFor('deck-band');
+if (!band?.video) throw new Error('deck-band photo must have a video field');
+const widths = [800, 1008]; // heeling-deck.jpg is 1008px wide; never upscale
+---
+<section class="h-deck wrap" aria-labelledby="h-deck-title">
+<div class="h-deck-head" data-rise>
+  <h2 id="h-deck-title" class="h-title">{band.caption}</h2>
+  <p class="h-deck-date">{photoDetails(band).map((d) => d.text).join(', ')}</p>
+</div>
+<figure class="h-deck-band" data-deck-band>
+  <div class="h-deck-frame" data-deck-frame>
+  <Picture
+    src={band.src}
+    alt={band.alt}
+    widths={widths}
+    sizes="(min-width: 56rem) 40vw, 100vw"
+    formats={['avif', 'webp']}
+    loading="lazy"
+  />
+  <video
+    muted
+    loop
+    playsinline
+    preload="none"
+    disablepictureinpicture
+    disableremoteplayback
+    aria-hidden="true"
+    tabindex="-1"
+    data-deck-video
+  >
+    <source src={`/media/${band.video.webm}`} type='video/webm; codecs="av01.0.04M.08"' />
+    <source src={`/media/${band.video.mp4}`} type='video/mp4; codecs="avc1.640020"' />
+  </video>
+  <button type="button" class="hero-motion-toggle" data-deck-toggle hidden aria-pressed="false">
+    <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5h2.6v11H4zM9.4 2.5H12v11H9.4z" /></svg>
+    <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.5 2.3 13 8l-8.5 5.7z" /></svg>
+    <span data-deck-toggle-label>Pause motion</span>
+  </button>
+  </div>
+</figure>
+<div class="h-deck-body" data-rise="2">
+  <p>Crew in red foul-weather gear on the deck of a square rigger, spray over the rail.</p>
+  <p>I sail as 2nd officer on STS Fryderyk Chopin, a tall ship used for sail training.</p>
+  <p><a href="/about/#at-sea">More about life at sea</a></p>
+</div>
+</section>
+<script is:inline>
+  (() => {
+    const fig = document.querySelector('[data-deck-band]');
+    const video = fig && fig.querySelector('[data-deck-video]');
+    if (!video) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    if (reduce.matches || saveData) return;
+    const toggle = fig.querySelector('[data-deck-toggle]');
+    let paused = false;
+    let started = false;
+    const sync = () => {
+      if (!started) return;
+      if (!paused && !document.hidden) video.play().catch(() => {});
+      else video.pause();
+    };
+    video.addEventListener('playing', () => fig.setAttribute('data-playing', ''), { once: true });
+    const start = () => {
+      if (started) return;
+      started = true;
+      video.preload = 'auto';
+      video.load();
+      sync();
+    };
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      toggle.setAttribute('aria-pressed', String(paused));
+      toggle.querySelector('[data-deck-toggle-label]').textContent = paused ? 'Play motion' : 'Pause motion';
+      sync();
+    });
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { start(); sync(); }
+      else if (started && !paused) video.pause();
+    }, { threshold: 0.1, rootMargin: '200px 0px' }).observe(fig);
+    document.addEventListener('visibilitychange', sync);
+    reduce.addEventListener('change', () => { if (reduce.matches) { paused = true; sync(); } });
+  })();
+</script>

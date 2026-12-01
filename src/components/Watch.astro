@@ -1,0 +1,82 @@
+---
+// The live thing: which watch has the deck right now, by Warsaw time, from the watch
+// schedule in "Serverless at Sea". The day strip shows the six four-hour watches with a mark at the
+// current minute; the table under it carries the same schedule for screen readers.
+// Without script it is the plain schedule (strip without the mark).
+interface Props { heading?: string; level?: 2 | 3 }
+const { heading = 'On watch', level = 2 } = Astro.props;
+const H = `h${level}`;
+const watches = [
+  { name: '1st watch', mate: '1st mate', spans: [[0, 4], [12, 16]] },
+  { name: '2nd watch', mate: '2nd mate', spans: [[4, 8], [16, 20]] },
+  { name: '3rd watch', mate: '3rd mate', spans: [[8, 12], [20, 24]] },
+];
+const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
+const day = [0, 4, 8, 12, 16, 20].map((a) => ({ a, w: watches[(a / 4) % 3] }));
+---
+<section class="watch" aria-labelledby="watch-title" data-watch>
+  <div class="watch-intro">
+    <H id="watch-title" class="watch-title">{heading}</H>
+    <p class="watch-now" aria-live="polite">
+      <span data-watch-line>A tall ship never sleeps: three watches share the day, four hours on, eight off.</span>
+    </p>
+  </div>
+  <div class="watch-day" aria-hidden="true">
+    <ol class="watch-strip">
+      {day.map(({ a, w }) => (
+        <li data-watch-seg={a} data-watch-of={(a / 4) % 3}>
+          <span class="watch-seg-time">{hh(a)}</span>
+          <span class="watch-seg-name">{w.name}</span>
+          <span class="watch-seg-mate">{w.mate}</span>
+        </li>
+      ))}
+    </ol>
+    <span class="watch-mark" data-watch-mark hidden></span>
+    <ol class="watch-hours">
+      {[0, 4, 8, 12, 16, 20, 24].map((h) => <li>{hh(h)}</li>)}
+    </ol>
+  </div>
+  <div class="visually-hidden">
+  <table class="watch-table">
+    <caption>Watch schedule aboard STS Fryderyk Chopin</caption>
+    <thead><tr><th scope="col">Watch</th><th scope="col">Officer</th><th scope="col">Night</th><th scope="col">Day</th></tr></thead>
+    <tbody>
+      {watches.map((w, i) => (
+        <tr data-watch-row={i}>
+          <th scope="row">{w.name}</th>
+          <td>{w.mate}</td>
+          {w.spans.map(([a, b]) => <td data-span={`${a}-${b}`}>{hh(a)} to {hh(b)}</td>)}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  </div>
+  <p class="watch-source">From the watch schedule in <a href="/serverless-at-sea/">Serverless at Sea</a>.</p>
+</section>
+<script is:inline>
+  (() => {
+    const root = document.querySelector('[data-watch]');
+    if (!root) return;
+    const names = ['1st watch', '2nd watch', '3rd watch'];
+    const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const mark = root.querySelector('[data-watch-mark]');
+    const tick = () => {
+      const [h, m] = fmt.format(new Date()).split(':').map(Number);
+      const i = Math.floor(h / 4) % 3;
+      const end = (Math.floor(h / 4) + 1) * 4;
+      const left = (end - h) * 60 - m;
+      const clock = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      root.querySelector('[data-watch-line]').textContent =
+        `It is ${clock} in Warsaw. Aboard, the ${names[i]} has the deck for another ${Math.floor(left / 60)} h ${left % 60} min.`;
+      root.querySelectorAll('[data-current]').forEach((el) => el.removeAttribute('data-current'));
+      root.querySelector(`[data-watch-row="${i}"]`)?.setAttribute('data-current', '');
+      root.querySelector(`[data-watch-row="${i}"] [data-span="${end - 4}-${end}"]`)?.setAttribute('data-current', '');
+      root.querySelectorAll(`[data-watch-of="${i}"]`).forEach((el) => el.setAttribute('data-current', el.dataset.watchSeg === String(end - 4) ? 'now' : 'later'));
+      mark.style.setProperty('--at', ((h * 60 + m) / 1440).toFixed(4));
+      mark.textContent = clock;
+      mark.hidden = false;
+    };
+    tick();
+    setInterval(tick, 30000);
+  })();
+</script>

@@ -1,0 +1,15 @@
+---
+// One photograph with its caption and small print, from src/data/photos.ts. AVIF + WebP, lazy.
+import { Picture } from 'astro:assets';
+import { photoDetails, type SitePhoto } from '../lib/photos';
+
+interface Props { photo: SitePhoto; sizes: string; widths?: number[]; class?: string; [attr: `data-${string}`]: string }
+const { photo, sizes, widths = [480, 800, 1200], class: cls, ...rest } = Astro.props;
+---
+<figure class:list={['photo', cls]} {...rest}>
+  <Picture src={photo.src} alt={photo.alt} widths={widths} sizes={sizes} formats={['avif', 'webp']} loading="lazy" />
+  <figcaption>
+    <span class="photo-caption">{photo.caption}</span>
+    {photoDetails(photo).map((d) => <span class:list={[{ todo: d.todo }]}>{d.text}</span>)}
+  </figcaption>
+</figure>

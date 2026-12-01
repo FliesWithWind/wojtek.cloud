@@ -1,0 +1,80 @@
+---
+// The hero: a still (the LCP image, preloaded by the page) with a muted loop over it.
+// The loop only loads and plays when motion is welcome: not under prefers-reduced-motion,
+// not with Save-Data, not without script, and never while off screen.
+import { photoDetails, type SitePhoto } from '../lib/photos';
+import { heroImages, PHONE } from '../lib/hero';
+
+interface Props { photo: SitePhoto }
+const { photo } = Astro.props;
+const { phone, wide } = await heroImages(); // AVIF is the LCP candidate; index.astro preloads the same srcsets
+---
+<figure class="h-frame hero-motion" data-hero-motion>
+  <picture>
+    <source media={PHONE} type="image/avif" srcset={phone.avif} sizes={phone.sizes} />
+    <source media={PHONE} type="image/webp" srcset={phone.webp} sizes={phone.sizes} />
+    <source type="image/avif" srcset={wide.avif} sizes={wide.sizes} />
+    <source type="image/webp" srcset={wide.webp} sizes={wide.sizes} />
+    <img src={wide.fallback} alt={photo.alt} width={720} height={960} loading="eager" fetchpriority="high" decoding="sync" />
+  </picture>
+  <figcaption class="h-frame-caption">
+    <span>{photo.caption}</span>
+    {photoDetails(photo).map((d) => <span class:list={[{ todo: d.todo }]}>{d.text}</span>)}
+  </figcaption>
+  {photo.video && (
+    <video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1" data-hero-video>
+      <source src={`/media/${photo.video.webm}`} type='video/webm; codecs="av01.0.04M.08"' />
+      <source src={`/media/${photo.video.mp4}`} type='video/mp4; codecs="avc1.640020"' />
+    </video>
+  )}
+  {photo.video && (
+    <button type="button" class="hero-motion-toggle" data-hero-toggle hidden aria-pressed="false">
+      <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5h2.6v11H4zM9.4 2.5H12v11H9.4z" /></svg>
+      <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.5 2.3 13 8l-8.5 5.7z" /></svg>
+      <span data-hero-toggle-label>Pause motion</span>
+    </button>
+  )}
+</figure>
+<script is:inline>
+  (() => {
+    const fig = document.querySelector('[data-hero-motion]');
+    const video = fig && fig.querySelector('[data-hero-video]');
+    if (!video) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    if (reduce.matches || saveData) return; // the still stays; the video never loads
+    const toggle = fig.querySelector('[data-hero-toggle]');
+    let paused = false; // the visitor's own choice
+    let visible = false;
+    const sync = () => {
+      if (!started) return;
+      if (!paused && visible && !document.hidden) video.play().catch(() => {});
+      else video.pause();
+    };
+    video.addEventListener('playing', () => fig.setAttribute('data-playing', ''), { once: true });
+    let started = false;
+    // Start fetching only after the page has loaded and gone idle, so the loop never competes with the
+    // poster (the LCP image), the fonts or the CSS.
+    const start = () => {
+      if (started) return;
+      started = true;
+      video.preload = 'auto';
+      video.load();
+      sync();
+    };
+    // shortcut: a fixed 2.5 s grace after load keeps the loop out of the LCP window on slow phones;
+    // replace with a PerformanceObserver on 'largest-contentful-paint' if the hero ever changes size.
+    const whenIdle = () => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 2000 }) : start()), 2500);
+    if (document.readyState === 'complete') whenIdle(); else addEventListener('load', whenIdle, { once: true });
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      toggle.setAttribute('aria-pressed', String(paused));
+      toggle.querySelector('[data-hero-toggle-label]').textContent = paused ? 'Play motion' : 'Pause motion';
+      sync();
+    });
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.15 }).observe(fig);
+    document.addEventListener('visibilitychange', sync);
+    reduce.addEventListener('change', () => { if (reduce.matches) { paused = true; sync(); } });
+  })();
+</script>

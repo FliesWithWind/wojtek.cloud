@@ -1,0 +1,108 @@
+---
+// Posts and pages share the root URL space, exactly like Ghost (/serverless-at-sea/, /about/).
+import { Picture } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { getPosts, tagSlug, fmtDate, readingMinutes } from '../lib/content';
+import { originLabel } from '../content/schema.ts';
+import PhotoFigure from '../components/PhotoFigure.astro';
+import { photosFor } from '../lib/photos';
+import { SITE } from '../config';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const pages = await getCollection('pages');
+  const slugs = new Set<string>();
+  for (const e of [...posts, ...pages]) {
+    if (slugs.has(e.id)) throw new Error(`Duplicate slug /${e.id}/ in posts and pages`);
+    slugs.add(e.id);
+  }
+  return [
+    ...posts.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, newer: posts[i - 1], older: posts[i + 1] } })),
+    ...pages.map((entry) => ({ params: { slug: entry.id }, props: { entry, newer: undefined, older: undefined } })),
+  ];
+}
+
+const { entry, newer, older } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const isPost = entry.collection === 'posts';
+const isAbout = entry.id === 'about';
+const portrait = isAbout ? photosFor('about')[0] : undefined; // role 'about' in src/data/photos.ts: the one portrait beside the facts
+const facts = d.facts ?? [];
+// About closes with a card for the voyage post (the long read behind the At sea section).
+const voyage = isAbout ? (await getPosts()).find((p) => p.id === 'blue-school-voyage') : undefined;
+// Skip the lede when the excerpt only repeats the post's first sentence.
+const showLede = !(entry.body ?? '').trim().startsWith(d.excerpt.slice(0, 40));
+---
+<Base
+  title={d.title}
+  description={d.excerpt}
+  image={d.feature}
+  imageAlt={d.featureAlt}
+  type={isPost ? 'article' : 'website'}
+  published={isPost ? d.date : undefined}
+  modified={isPost ? d.updated : undefined}
+  tags={d.tags}
+>
+  <article class:list={['article', `article-${entry.id}`, { 'article-post': isPost }]}>
+    <div class="wrap article-grid">
+      <header class="article-head">
+        <h1 class="article-title">{d.title}</h1>
+        {isPost && showLede && <p class="article-lede">{d.excerpt}</p>}
+        {isPost && (
+          <p class="article-meta">
+            <time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time>
+            <span>{readingMinutes(entry.body)} min read</span>
+            {d.tags.map((t) => <a href={`/tag/${tagSlug(t)}/`}>{t}</a>)}
+          </p>
+        )}
+        {d.originalUrl && (
+          <p class="article-origin">Originally posted on <a href={d.originalUrl} rel="noopener">{originLabel(d.originalUrl)}</a></p>
+        )}
+      </header>
+      {isAbout && portrait && (
+        <div class="about-intro">
+          <PhotoFigure class="about-portrait" photo={portrait} sizes="(min-width: 40rem) 13rem, 60vw" widths={[400, 600, 900]} />
+          <ul class="about-facts" aria-label="At a glance">
+            {facts.map((f) => <li class={f.kind}>{f.text}</li>)}
+          </ul>
+        </div>
+      )}
+      {d.feature && (
+        <figure class="feature" style={`--natural: ${d.feature.width}px`}>
+          <Picture src={d.feature} alt={d.featureAlt ?? ''} widths={[480, 720, 1080, 1600].filter((w) => w < d.feature!.width).concat(Math.min(d.feature.width, 1600))} sizes={`(min-width: 76rem) min(72rem, ${d.feature.width}px), 100vw`} formats={['avif', 'webp']} quality={60} loading="eager" fetchpriority="high" />
+        </figure>
+      )}
+      <div class="prose">
+        <Content />
+      </div>
+      {voyage?.data.feature && (
+        <a class="about-voyage" href={`/${voyage.id}/`}>
+          <Picture src={voyage.data.feature} alt={voyage.data.featureAlt ?? ''} widths={[480, 800, 1200]} sizes="(min-width: 48rem) 44rem, 100vw" formats={['avif', 'webp']} quality={60} loading="lazy" />
+          <span class="about-voyage-text">
+            <span class="about-voyage-kicker">From the logbook</span>
+            <strong>{voyage.data.title}</strong>
+            <em>9,850 nautical miles from Ostende to the Caribbean, port by port, with route maps and photos.</em>
+          </span>
+        </a>
+      )}
+      {isAbout && (
+        <section class="about-hello" aria-labelledby="about-hello-title">
+          <h2 id="about-hello-title">Say hello</h2>
+          <p>The fastest way to reach me is LinkedIn.</p>
+          <p class="about-hello-actions">
+            <a class="button button-large" href={SITE.linkedin} rel="me">LinkedIn</a>
+            <a class="button button-large" href="/cv.pdf" download>Download the CV</a>
+          </p>
+        </section>
+      )}
+      {isPost && (newer || older) && (
+        <nav class="pager" aria-label="More writing">
+          {older && <a class="prev" href={`/${older.id}/`}><span>Older post</span><strong>{older.data.title}</strong><em>{older.data.excerpt}</em></a>}
+          {newer && <a class="next" href={`/${newer.id}/`}><span>Newer post</span><strong>{newer.data.title}</strong><em>{newer.data.excerpt}</em></a>}
+        </nav>
+      )}
+    </div>
+  </article>
+</Base>

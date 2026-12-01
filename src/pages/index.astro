@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import Home from '../components/Home.astro';
+import { getPosts } from '../lib/content';
+import { photoFor } from '../lib/photos';
+import { heroImages, PHONE, WIDE } from '../lib/hero';
+
+const posts = (await getPosts()).slice(0, 6);
+const hero = await heroImages();
+---
+<Base description="Wojciech Żydecki: Cloud and IoT expert. Runs Global Storm, the company behind HurricaneOS, and sails as 2nd officer on STS Fryderyk Chopin.">
+  <link slot="head" rel="preload" as="image" type="image/avif" media={PHONE} imagesrcset={hero.phone.avif} imagesizes={hero.phone.sizes} fetchpriority="high" />
+  <link slot="head" rel="preload" as="image" type="image/avif" media={WIDE} imagesrcset={hero.wide.avif} imagesizes={hero.wide.sizes} fetchpriority="high" />
+  <Home posts={posts} />
+</Base>

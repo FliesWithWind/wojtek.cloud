@@ -1,0 +1,160 @@
+---
+// Night Watch: one warm-black room, the ship's own photographs as the lit things, the watch board as its clock.
+// Every photograph comes from src/data/photos.ts.
+import { Image, Picture } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import Watch from './Watch.astro';
+import HeroMotion from './HeroMotion.astro';
+import PhotoFigure from './PhotoFigure.astro';
+import Gallery from './Gallery.astro';
+import DeckBand from './DeckBand.astro';
+import { fmtDate, readingMinutes } from '../lib/content';
+import { photoFor, photosFor, photoDetails } from '../lib/photos';
+import { SITE } from '../config';
+import me from '../assets/me.jpeg';
+
+interface Props { posts: CollectionEntry<'posts'>[] }
+const { posts } = Astro.props;
+const hero = photoFor('hero');
+const feature = photoFor('feature');
+const featureLight = photoFor('feature-light');
+const contact = photoFor('contact');
+const sea = photosFor('sea');
+const gallery = photosFor('gallery');
+const hurricane = photoFor('hurricane');
+const topic = (p: CollectionEntry<'posts'>) => (p.id === 'serverless-at-sea' ? 'Conference talk' : p.data.tags[0] ?? 'AWS how-to');
+const [lead, ...more] = posts;
+---
+<div class="h-home">
+  <section class="h-hero" aria-labelledby="h-name">
+    <HeroMotion photo={hero} />
+    <div class="h-hero-text">
+      <h1 id="h-name" class="h-name"><span>Wojciech</span> <span>Żydecki</span></h1>
+      <div class="h-hero-foot">
+        <p class="h-sentence">Cloud and IoT expert. I run Global Storm, the company behind the HurricaneOS edge OS and Neritic AI, and sail as 2nd officer on STS Fryderyk Chopin.</p>
+        <div class="h-actions">
+          <a class="button button-large" href="/cv/">Read the CV</a>
+          <a class="h-link" href="#writing">Latest writing</a>
+        </div>
+        <p class="h-where">Based in Warsaw. Three years in IoT, writing since 2022.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="h-hurricane wrap" id="hurricaneos" aria-labelledby="h-hurricane-title">
+    <PhotoFigure class="h-hurricane-photo" photo={hurricane} widths={[480, 800, 1100]} sizes="(min-width: 56rem) 40vw, 100vw" data-rise />
+    <div class="h-hurricane-text">
+      <h2 id="h-hurricane-title" class="h-title" data-rise>HurricaneOS, at sea</h2>
+      <p class="h-hurricane-lead" data-rise="2">Since June 2026, HurricaneOS has been running in the engine room of STS Kapitan Głowacki, a sail training ship built around 1942.</p>
+      <p class="h-hurricane-intro" data-rise="2">On board it reads:</p>
+      <ul class="h-hurricane-reads" data-rise="2">
+        <li>The engine's CAN bus</li>
+        <li>A CAN vibration sensor</li>
+        <li>NMEA 0183 navigation data</li>
+      </ul>
+      <p data-rise="3">With no link, it keeps the data and syncs once the ship is back online. The unit is an industrial box PC from our hardware partner.</p>
+      <p data-rise="3">HurricaneOS is a fully operated, immutable edge OS for x86 and ARM fleets. Global Storm runs the OS, with patching, rollouts and CVE response, so customers ship application code. An EU vendor, built and operated from Poland.</p>
+      <p class="h-hurricane-link" data-rise="3"><a class="button button-large" href="https://globalstorm.cloud">Visit globalstorm.cloud</a></p>
+    </div>
+  </section>
+
+  {lead && (
+    <section class="h-writing wrap" id="writing" aria-labelledby="h-writing-title">
+      <div class="h-head">
+        <h2 id="h-writing-title" class="h-title" data-rise>Writing</h2>
+        <a class="h-head-link" href="/rss.xml">RSS feed</a>
+      </div>
+      <div class="h-posts">
+        <article class="h-post h-post-lead" data-rise>
+          {lead.data.feature && (
+            <Picture class="h-post-cover" src={lead.data.feature} alt="" widths={[640, 960, 1400]} sizes="(min-width: 56rem) 60vw, 100vw" formats={['avif', 'webp']} loading="lazy" />
+          )}
+          <div class="h-post-text">
+            <p class="h-post-meta"><span class="h-post-latest">Latest</span><span>{topic(lead)}</span><time datetime={lead.data.date.toISOString()}>{fmtDate(lead.data.date)}</time><span>{readingMinutes(lead.body)} min read</span></p>
+            <h3 class="h-post-title"><a href={`/${lead.id}/`}>{lead.data.title}</a></h3>
+            <p class="h-post-excerpt">{lead.data.excerpt}</p>
+          </div>
+        </article>
+        {more.length > 0 && (
+          <ul class="index h-more">
+            {more.map((p) => (
+              <li>
+                <article class="h-post" data-rise="2">
+                  {p.data.feature && (
+                    <Picture class="h-post-cover" src={p.data.feature} alt="" widths={[480, 800]} sizes="(min-width: 56rem) 30vw, 100vw" formats={['avif', 'webp']} loading="lazy" />
+                  )}
+                  <div class="h-post-text">
+                    <p class="h-post-meta"><span>{topic(p)}</span><time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time><span>{readingMinutes(p.body)} min read</span></p>
+                    <h3 class="h-post-title"><a href={`/${p.id}/`}>{p.data.title}</a></h3>
+                    <p class="h-post-excerpt">{p.data.excerpt}</p>
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )}
+
+  {/* Deck video band: full-bleed loop between writing and the 9,850 section. */}
+  <DeckBand />
+
+  {/* The wide opener: a daylight photograph in light mode, the grey-sky one in dark mode. */}
+  {[{ p: featureLight, cls: 'only-light' }, { p: feature, cls: featureLight ? 'only-dark' : '' }].filter((f) => f.p).map(({ p, cls }) => (
+    <figure class:list={['h-feature', cls]}>
+      <Picture src={p.src} alt={p.alt} widths={[800, 1400, 2000, 2400]} sizes="100vw" formats={['avif', 'webp']} loading="lazy" />
+      <figcaption class="wrap">
+        <span class="photo-caption">{p.caption}</span>
+        {photoDetails(p).map((d) => <span class:list={[{ todo: d.todo }]}>{d.text}</span>)}
+      </figcaption>
+    </figure>
+  ))}
+
+  <section class="h-miles wrap" aria-labelledby="h-miles-title">
+    <div class="h-miles-text">
+      <h2 id="h-miles-title" class="h-miles-num" data-rise><span>9,850</span> <span>nautical miles</span> <span>in 5 months</span></h2>
+      <p class="h-miles-line" data-rise="2">Teaching maths aboard a brig.</p>
+      <p class="h-miles-note" data-rise="2">Blue School at STS Fryderyk Chopin, September 2018 to February 2019. Maths, IT and physics for middle and high school students, plus sail training.</p>
+      <p class="h-miles-link" data-rise="2"><a href="/blue-school-voyage/">The route and the photos, leg by leg</a></p>
+    </div>
+    <div class="h-miles-photos">
+      {sea.map((p, i) => <PhotoFigure class="h-miles-photo" photo={p} widths={[360, 560, 800]} sizes="(min-width: 56rem) 22vw, 46vw" data-rise={String(i + 2)} />)}
+    </div>
+  </section>
+
+  <div class="h-watch wrap" data-rise>
+    <Watch heading="On watch" />
+  </div>
+
+  <Gallery photos={gallery} />
+
+  <section class="h-about wrap" aria-labelledby="h-about-title">
+    <h2 id="h-about-title" class="visually-hidden">About</h2>
+    <Image class="h-portrait" src={me} alt="Portrait of Wojciech Żydecki" width={320} height={320} data-rise />
+    <div class="h-bio">
+      <p class="h-bio-1" data-rise><strong>Wojciech Żydecki</strong> is a cloud and IoT expert who runs Global Storm, which also runs <a href="https://neritic.ai">Neritic AI</a>, and works on it hands-on.</p>
+      <p class="h-bio-2" data-rise="2">He earned the AWS Certified Solutions Architect – Associate certification (expired 2025) and spoke at AWS Community Day in Warsaw about tracking a tall ship with a few AWS services and an email. He sails as 2nd officer on STS Fryderyk Chopin, where he also taught maths, IT and physics, and has helped count the funds raised for the Great Orchestra of Christmas Charity since 2012. <a href="/about/">More about me</a></p>
+      <ul class="h-facts" data-rise="3">
+        <li>Warsaw, Poland</li>
+        <li>Co-founder, Global Storm</li>
+        <li>2nd officer, STS Fryderyk Chopin</li>
+        <li>WOŚP volunteer since 2012</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="h-contact wrap" aria-labelledby="h-contact-title">
+    <PhotoFigure class="h-contact-photo" photo={contact} widths={[480, 800, 1100]} sizes="(min-width: 56rem) 40vw, 100vw" data-rise />
+    <div class="h-card" data-rise="2">
+      <h2 id="h-contact-title">Say hello</h2>
+      <p>The fastest way to reach me is LinkedIn. Code lives on GitHub.</p>
+      <ul class="h-card-links">
+        <li><a href={SITE.linkedin} rel="me">LinkedIn</a><span>wojciech-zydecki</span></li>
+        <li><a href={SITE.github} rel="me">GitHub</a><span>FliesWithWind</span></li>
+        <li><a href="/rss.xml">RSS feed</a><span>New posts</span></li>
+      </ul>
+      <a class="button button-large h-card-action" href="/cv.pdf" download>Download the CV as PDF</a>
+    </div>
+  </section>
+</div>

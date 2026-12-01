@@ -1,0 +1,144 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { cv as raw } from '../data/cv.ts';
+import { cvSchema, formatDate, isTodo } from '../data/cv.schema.ts';
+import { visibleCv } from '../data/cv.view.ts';
+import me from '../assets/me.jpeg';
+import PhotoFigure from '../components/PhotoFigure.astro';
+import { photosFor } from '../lib/photos';
+// Screen only, in the margin beside their sections: print CSS hides .cv-photo so the PDF keeps its two pages.
+const globalStorm = photosFor('cv-global-storm');
+const sailing = photosFor('cv-sailing');
+
+// A bad edit to cv.ts fails the build here. TODO placeholders show (marked) in dev, and are left out of the public build.
+const cv = visibleCv(cvSchema.parse(raw), { showTodos: import.meta.env.DEV });
+const range = (s?: string, e?: string) => {
+  if (!s || !e) return s ? formatDate(s) : e && e !== 'present' ? formatDate(e) : undefined;
+  return s === e ? formatDate(s) : `${formatDate(s)} – ${formatDate(e)}`;
+};
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// A point may hold [text](https://...) links: the text is escaped first, and only https URLs become anchors.
+const T = (s: string) => (isTodo(s) ? `<span class="todo">${esc(s)}</span>` : esc(s).replace(/\[([^\]]+)\]\((https:\/\/[^)\s"]+)\)/g, '<a href="$2">$1</a>'));
+const linkText = (u: string) => u.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+const roles = [
+  { id: 'experience', title: 'Experience', items: cv.experience },
+  { id: 'sailing', title: 'Sailing', items: cv.sailing },
+  { id: 'volunteering', title: 'Volunteering', items: cv.volunteering },
+].filter((s) => s.items.length);
+---
+<Base title={`CV, ${cv.name}`} description={`Curriculum vitae of ${cv.name}: ${cv.headline}.`} type="profile">
+  <article class="cv wrap">
+    <header class="cv-head">
+      <Image class="cv-portrait" src={me} alt="Portrait of Wojciech Żydecki" width={240} height={240} loading="eager" />
+      <div>
+        <h1 class="cv-name">{cv.name}</h1>
+        <p class="cv-headline">{cv.headline}</p>
+      </div>
+      <div class="cv-contact">
+        {cv.location && <span set:html={T(cv.location)} />}
+        <ul class="cv-links">
+          {cv.links.map((l) => <li><a href={l.url}>{linkText(l.url)}</a></li>)}
+        </ul>
+        <a class="no-print cv-pdf" href="/cv.pdf" download>Download PDF</a>
+      </div>
+    </header>
+
+    {cv.summary && (
+      <section class="cv-section" aria-labelledby="cv-profile">
+        <h2 id="cv-profile">Profile</h2>
+        <div class="cv-body"><p class="cv-summary" set:html={T(cv.summary)} /></div>
+      </section>
+    )}
+
+    {roles.map((s) => (
+      <section class="cv-section" aria-labelledby={`cv-${s.id}`}>
+        <div class="cv-side">
+          <h2 id={`cv-${s.id}`}>{s.title}</h2>
+          {({ experience: globalStorm, sailing } as Record<string, typeof sailing>)[s.id]?.map((p) => <PhotoFigure class="cv-photo" photo={p} sizes="13rem" widths={[280, 560]} />)}
+        </div>
+        <div class="cv-body">
+          {s.items.map((r) => {
+            const when = range(r.start, r.end);
+            return (
+              <div class="cv-item">
+                <h3><span set:html={T(r.role)} />, <span class="cv-org" set:html={T(r.org)} /></h3>
+                {when && <p class="cv-when" set:html={T(when)} />}
+                {r.points.length > 0 && <ul>{r.points.map((p) => <li set:html={T(p)} />)}</ul>}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    ))}
+
+    {cv.projects.length > 0 && (
+      <section class="cv-section" aria-labelledby="cv-projects">
+        <h2 id="cv-projects">Selected projects</h2>
+        <div class="cv-body"><ul class="cv-projects">{cv.projects.map((p) => <li set:html={T(p)} />)}</ul></div>
+      </section>
+    )}
+
+    {cv.certifications.length > 0 && (
+      <section class="cv-section" aria-labelledby="cv-certs">
+        <h2 id="cv-certs">Certifications</h2>
+        <div class="cv-body">
+          {cv.certifications.map((c) => (
+            <div class="cv-item">
+              <h3>{c.name}, <span class="cv-org">{c.issuer}</span></h3>
+              {c.date && <p class="cv-when" set:html={T(formatDate(c.date))} />}
+              {c.credential && <p class="cv-meta" set:html={`Credential ID ${T(c.credential)}`} />}
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {cv.publications.length > 0 && (
+      <section class="cv-section" aria-labelledby="cv-pubs">
+        <h2 id="cv-pubs">Publications</h2>
+        <div class="cv-body">
+          {cv.publications.map((p) => (
+            <div class="cv-item">
+              <h3>{p.url && !isTodo(p.url) ? <a href={p.url}>{p.title}</a> : p.title}</h3>
+              <p class="cv-when">{formatDate(p.date)}</p>
+              {p.venue && <p class="cv-meta" set:html={T(p.venue)} />}
+              {p.url && isTodo(p.url) && <p class="cv-meta" set:html={T(p.url)} />}
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {cv.education.length > 0 && (
+      <section class="cv-section" aria-labelledby="cv-edu">
+        <h2 id="cv-edu">Education</h2>
+        <div class="cv-body">
+          {cv.education.map((e) => {
+            const when = range(e.start, e.end);
+            return (
+              <div class="cv-item">
+                <h3><span set:html={T(e.school)} />{e.degree && <>, <span class="cv-org" set:html={T(e.degree)} /></>}</h3>
+                {when && <p class="cv-when" set:html={T(when)} />}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    {cv.languages.length > 0 && (
+      <section class="cv-section" aria-labelledby="cv-langs">
+        <h2 id="cv-langs">Languages</h2>
+        <div class="cv-body"><dl class="cv-langs">{cv.languages.map((l) => <div><dt>{l.name}</dt><dd>{l.level.replace(/ proficiency$/, '')}</dd></div>)}</dl></div>
+      </section>
+    )}
+
+    {cv.skills.length > 0 && (
+      <section class="cv-section" aria-labelledby="cv-skills">
+        <h2 id="cv-skills">Skills</h2>
+        <div class="cv-body"><dl class="cv-skillset">{cv.skills.map((g) => <div><dt>{g.group}</dt><dd><ul class="cv-skills">{g.items.map((s) => <li set:html={T(s)} />)}</ul></dd></div>)}</dl></div>
+      </section>
+    )}
+  </article>
+</Base>
