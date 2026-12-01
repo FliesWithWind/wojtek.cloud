@@ -46,7 +46,7 @@ test('experience is listed newest first and has no duplicate skills', () => {
   assert.equal(new Set(all.map((s) => s.toLowerCase())).size, all.length);
 });
 
-test('education accepts year-only dates, other dates stay strict', () => {
+test('education and roles accept year-only dates, other dates stay strict', () => {
   const c = clone();
   c.education[0].start = '2012';
   assert.ok(cvSchema.safeParse(c).success);
@@ -56,8 +56,8 @@ test('education accepts year-only dates, other dates stay strict', () => {
     assert.equal(cvSchema.safeParse(d).success, false, bad);
   }
   const roleYear = clone();
-  roleYear.volunteering[0].start = '2012'; // year-only is education-only
-  assert.equal(cvSchema.safeParse(roleYear).success, false);
+  roleYear.volunteering[0].start = '2012'; // a role known only by year (the 2nd Officer start)
+  assert.ok(cvSchema.safeParse(roleYear).success);
 });
 
 test('languages need a name and a level', () => {
@@ -79,7 +79,7 @@ test('no private contact data: only GitHub/LinkedIn links, no email, phone or zi
 });
 
 test('rejects malformed dates', () => {
-  for (const bad of ['2018-13', '10/2018', '2018', 'soon', '2017-05-32']) {
+  for (const bad of ['2018-13', '10/2018', '18', 'soon', '2017-05-32']) {
     const c = clone();
     c.volunteering[0].start = bad;
     assert.equal(cvSchema.safeParse(c).success, false, bad);

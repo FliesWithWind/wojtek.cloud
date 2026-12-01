@@ -32,15 +32,17 @@ test('globalstorm.cloud is linked from the home page and from About', () => {
     assert.match(page(p), /href="https:\/\/globalstorm\.cloud\/?"/, p);
 });
 
-test('CV shows 2nd Officer under Sailing, with no invented date', () => {
+test('CV shows 2nd Officer under Sailing, since 2023', () => {
   const html = page('cv');
   assert.match(html, /<h2 id="cv-sailing">Sailing<\/h2>/);
   const sailing = html.slice(html.indexOf('id="cv-sailing"'), html.indexOf('id="cv-volunteering"'));
   const item = sailing.match(/<div class="cv-item"><h3><span>2nd Officer<\/span>[\s\S]*?<\/div>/)?.[0] ?? '';
   assert.match(item, /2nd Officer<\/span>, <span[^>]*>STS Fryderyk Chopin/);
-  assert.doesNotMatch(item, /class="cv-when"/, 'no date until the owner supplies it');
+  assert.match(item, /class="cv-when"[^>]*>2023 – Present</, 'starts in 2023, as the owner gave it');
   assert.match(sailing, /Blue School at STS Fryderyk Chopin[\s\S]*?<a href="https:\/\/wojtek\.cloud\/blue-school-voyage\/">Five Months on a Tall Ship<\/a>/, 'the Blue School role links the voyage post');
   assert.match(text(html), /Cloud and IoT expert, Co-Founder of Global Storm/);
+  assert.match(text(html), /AWS Certified Cloud Practitioner \(expired 2025\)/);
+  assert.doesNotMatch(html, /Politechnika Warszawska/, 'one name for one university');
 });
 
 test('the hardware partner is never named, and Global Storm is never said to make hardware', () => {

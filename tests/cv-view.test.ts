@@ -10,7 +10,10 @@ const hasTodo = (v: unknown) => JSON.stringify(v).includes('TODO');
 
 test('dev view keeps every TODO placeholder', () => {
   assert.deepEqual(visibleCv(parsed, { showTodos: true }), parsed);
-  assert.ok(hasTodo(parsed), 'the data file still has TODOs to fill');
+  const withTodo = structuredClone(parsed);
+  withTodo.sailing[0].start = 'TODO: check';
+  assert.ok(hasTodo(visibleCv(withTodo, { showTodos: true })), 'TODOs show in the dev view');
+  assert.equal(hasTodo(visibleCv(withTodo, { showTodos: false })), false, 'and never in the public view');
 });
 
 test('public view has no TODO anywhere', () => {
@@ -37,7 +40,7 @@ test('public view keeps every known fact', () => {
     'Runs the company hands-on.',
     "[Neritic AI](https://neritic.ai): machine-health monitoring that learns each machine's normal from its own data and flags drift early (live on STS Kapitan Głowacki: CAN, vibration, NMEA).",
   ]);
-  assert.deepEqual(pub.sailing.map((r) => [r.role, r.org, r.start]), [['2nd Officer', 'STS Fryderyk Chopin', undefined], ['Liaison Officer', 'Baltic Sail', '2023-07'], ['Volunteer Teacher', 'Blue School at STS Fryderyk Chopin', '2018-09']], 'the 2nd Officer role shows no invented date');
+  assert.deepEqual(pub.sailing.map((r) => [r.role, r.org, r.start]), [['2nd Officer', 'STS Fryderyk Chopin', '2023'], ['Liaison Officer', 'Baltic Sail', '2023-07'], ['Volunteer Teacher', 'Blue School at STS Fryderyk Chopin', '2018-09']], 'the 2nd Officer role starts in 2023');
   assert.equal(pub.volunteering.length, 1);
   assert.equal(pub.certifications.find((c) => c.name.startsWith('Yacht'))?.credential, 'UMS-Y1801-184272-2/2025');
   const aws = pub.certifications.find((c) => c.name.startsWith('AWS Certified Solutions'))!;

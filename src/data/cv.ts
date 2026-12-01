@@ -82,9 +82,9 @@ export const cv = {
       ],
     },
   ],
-  // Sailing, newest first. The 2nd Officer start date is not given yet: "TODO" keeps it out of the public build.
+  // Sailing, newest first. The 2nd Officer start is known by year only (owner, Dec 2026).
   sailing: [
-    { role: '2nd Officer', org: 'STS Fryderyk Chopin', start: 'TODO: start date', end: 'present', points: [] },
+    { role: '2nd Officer', org: 'STS Fryderyk Chopin', start: '2023', end: 'present', points: [] },
     {
       role: 'Liaison Officer',
       org: 'Baltic Sail',
@@ -123,7 +123,7 @@ export const cv = {
     },
     { name: 'Associate Cloud Engineer', issuer: 'Google Cloud', date: '2023-12', credential: '89056854' },
     { name: 'AWS Certified Solutions Architect – Associate (expired 2025)', issuer: 'AWS', date: '2022-06', credential: '3P1BZ2MDFE4EQQ3F' },
-    { name: 'AWS Certified Cloud Practitioner', issuer: 'AWS', date: '2021-09', credential: 'FDQQC7QLEJREQBCB' },
+    { name: 'AWS Certified Cloud Practitioner (expired 2025)', issuer: 'AWS', date: '2021-09', credential: 'FDQQC7QLEJREQBCB' },
   ],
   publications: [
     {
@@ -135,7 +135,7 @@ export const cv = {
   ],
   education: [
     {
-      school: 'Politechnika Warszawska',
+      school: 'Warsaw University of Technology',
       degree: 'Postgraduate programme, 3D Academy: 3D Design and Printing',
       start: '2024-10',
       end: '2025-06',

@@ -7,12 +7,12 @@ const date = z
   .refine((s) => isTodo(s) || s === 'present' || /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/.test(s), {
     message: 'date must be YYYY-MM, YYYY-MM-DD, "present" or a TODO placeholder',
   });
-// Education LinkedIn gives as years only ("2012"): a bare year is also allowed there.
+// Education (and a role known only by year) may use a bare year ("2012").
 const eduDate = z.string().refine((s) => /^\d{4}$/.test(s) || date.safeParse(s).success, { message: 'date must be YYYY, YYYY-MM, "present" or a TODO placeholder' });
 const url = z.string().refine((s) => isTodo(s) || /^https:\/\/\S+$/.test(s), { message: 'url must be https:// or TODO' });
 const text = z.string().min(1);
 
-const role = z.object({ role: text, org: text, start: date, end: date, points: z.array(text) }).strict();
+const role = z.object({ role: text, org: text, start: eduDate, end: eduDate, points: z.array(text) }).strict();
 
 export const cvSchema = z
   .object({
